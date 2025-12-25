@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Selamat Natal & Tahun Baru 2026</title>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      color: white;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .card {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 620px;
+      padding: clamp(14px, 4vw, 26px);
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    #typing-container p {
+      margin: 10px 0;
+      font-size: clamp(14px, 4vw, 18px);
+      line-height: 1.6;
+      white-space: normal;
+      overflow: hidden;
+    }
+
+    #typing-container p.active {
+      border-right: 2px solid white;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { border-color: transparent; }
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        top: 10px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+    <div id="typing-container"></div>
+  </div>
+
+  <script>
+    let chars, particles, canvas, ctx, w, h, current;
+    let duration = 5000;
+
+    let str = ['SELAMAT', 'DAMAI', 'NATAL', 'DAN', 'SELAMAT', 'TAHUN', 'BARU', '2026'];
+
+    let typingMessage = [
+      "✨ Selamat Natal & Tahun Baru 2026 ✨",
+      "Semoga damai Natal menerangi hati dan cinta kasih menyertai setiap langkah kehidupan.",
+      "Mari menyongsong tahun yang baru dengan pembaruan hati, semangat yang jernih, dan tekad untuk menjadi pribadi yang lebih bijak serta membawa kebaikan bagi sesama."
+    ];
+
+    init();
+    resize();
+    requestAnimationFrame(render);
+    addEventListener('resize', resize);
+
+    function init() {
+      canvas = document.createElement('canvas');
+      document.body.appendChild(canvas);
+      ctx = canvas.getContext('2d');
+    }
+
+    function resize() {
+      w = canvas.width = innerWidth;
+      h = canvas.height = innerHeight;
+      particles = innerWidth < 400 ? 55 : 99;
+    }
+
+    function makeChar(c) {
+      let tmp = document.createElement('canvas');
+      let size = tmp.width = tmp.height = w < 400 ? 200 : 300;
+      let tctx = tmp.getContext('2d');
+
+      tctx.font = 'bold ' + size + 'px Arial';
+      tctx.fillStyle = 'white';
+      tctx.textBaseline = "middle";
+      tctx.textAlign = "center";
+      tctx.fillText(c, size / 2, size / 2);
+
+      let data = tctx.getImageData(0, 0, size, size);
+      let pts = [];
+
+      for (let i = 0; pts.length < particles; i++) {
+        let x = size * Math.random();
+        let y = size * Math.random();
+        let o = (~~y * size + ~~x) * 4;
+        if (data.data[o]) pts.push([x - size / 2, y - size / 2]);
+      }
+      return pts;
+    }
+
+    function makeChars(t) {
+      let actual = ~~(t / duration) % str.length;
+      if (current === actual) return;
+      current = actual;
+      chars = [...str[actual]].map(makeChar);
+    }
+
+    function render(t) {
+      makeChars(t);
+      requestAnimationFrame(render);
+      ctx.fillStyle = '#00000018';
+      ctx.fillRect(0, 0, w, h);
+
+      chars.forEach((pts, i) => firework(t, i, pts));
+
+      if (~~(t / duration) >= str.length) {
+        startTypingEffect();
+      }
+    }
+
+    function firework(t, i, pts) {
+      t -= i * 200;
+      let id = i + chars.length * ~~(t - t % duration);
+      t = t % duration / duration;
+
+      let x = (i + 1) * w / (chars.length + 1);
+      let y = h * 0.5 + Math.sin(id * 12.9898) * h * 0.1;
+
+      if (t < 0.33) {
+        rocket(x, y, id, t * 3);
+      } else {
+        explode(pts, x, y, id, Math.min(1, (t - 0.33) * 2));
+      }
+    }
+
+    function rocket(x, y, id, t) {
+      ctx.fillStyle = 'white';
+      y = h - y * t;
+      circle(x, y, 2 + Math.pow(t, 8) * 12);
+    }
+
+    function explode(pts, x, y, id, t) {
+      let dy = t * t * 20;
+      let r = Math.max(1, 3 - t * 2);
+
+      pts.forEach((p, i) => {
+        ctx.fillStyle = `hsl(${id * 50 + i}, 60%, ${55 + t * 30}%)`;
+        circle(
+          t * p[0] + x,
+          h - y + t * p[1] + dy,
+          r
+        );
+      });
+    }
+
+    function circle(x, y, r) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function startTypingEffect() {
+      const container = document.getElementById("typing-container");
+      if (container.dataset.typingStarted) return;
+
+      container.dataset.typingStarted = "true";
+      let line = 0;
+
+      function typeLine() {
+        if (line >= typingMessage.length) return;
+
+        const p = document.createElement("p");
+        p.classList.add("active");
+        container.appendChild(p);
+
+        let char = 0;
+
+        function typeChar() {
+          if (char < typingMessage[line].length) {
+            p.textContent += typingMessage[line][char++];
+            setTimeout(typeChar, 45);
+          } else {
+            p.classList.remove("active");
+            line++;
+            setTimeout(typeLine, 500);
+          }
+        }
+        typeChar();
+      }
+      typeLine();
+    }
+  </script>
+
+</body>
+</html>
